@@ -3553,7 +3553,7 @@ ${bgObj.description}`
       items.forEach(it => {
         const nm = (it.name || "").trim().toLowerCase();
         if (nm.length < 3) return;
-        const escaped = nm.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+        const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");;
         const rx = new RegExp(`(?:^|[^a-zàèéìòù0-9])${escaped}(?:$|[^a-zàèéìòù0-9])`, "i");
         if (rx.test(bodyLower)) autoMatched.push(it);
       });
