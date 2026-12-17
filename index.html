@@ -894,7 +894,7 @@
         <input id="authEmailInput" type="email" placeholder="nome@dominio.it" onkeydown="if(event.key==='Enter') submitEmailLogin()" />
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" class="primary" onclick="submitEmailLogin()">Entra con Email</button>
+        <button type="button" class="primary" onclick="submitEmailLogin()" id="authEnterBtn">Entra con Email</button>
         <span id="authStatusMsg" style="font-size:0.82rem;color:#ff9d9d;"></span>
       </div>
     </div>
@@ -4723,41 +4723,19 @@ function toggleSingleCardExpand(btn) {
     const AUTH_STORAGE_KEY = "arcano_scheda_auth_v1";
     const THEME_STORAGE_KEY = "arcano_scheda_theme_v1";
 
-    function loadAuthStore() {
-      try {
-        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : { currentEmail: "", users: {} };
-        if (!parsed.users || typeof parsed.users !== "object") parsed.users = {};
-        return parsed;
-      } catch (e) {
+    
+catch (e) {
         return { currentEmail: "", users: {} };
       }
     }
 
-    function saveAuthStore(store) {
-      try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    
+
+;
     }
 
-    function getActiveUser() {
-      const store = loadAuthStore();
-      const em = String(store.currentEmail || "").trim().toLowerCase();
-      if (!em || !em.includes("@")) return null;
-      const rec = store.users[em];
-      return {
-        email: em,
-        role: (rec && rec.role) || "Giocatore",
-        approved: true
-      };
-    }
-
-    function applyRolePermissionsToUI() {
-      const user = getActiveUser();
-      const gate = document.getElementById("emailAuthGate");
-      if (!user) {
-        if (gate) gate.classList.remove("hidden");
-        return;
-      }
-      if (gate) gate.classList.add("hidden");
+    
+if (gate) gate.classList.add("hidden");
 
       const emailLbl = document.getElementById("curUserEmailLabel");
       const roleBdg = document.getElementById("curUserRoleBadge");
@@ -4772,16 +4750,8 @@ function toggleSingleCardExpand(btn) {
       if (adminPnl) adminPnl.style.display = "none";
     }
 
-    async function submitEmailLogin() {
-      const inp = document.getElementById("authEmailInput");
-      const msg = document.getElementById("authStatusMsg");
-      const rawEm = String(inp?.value || "").trim().toLowerCase();
-      if (!rawEm || !rawEm.includes("@") || rawEm.indexOf(".", rawEm.indexOf("@")) === -1) {
-        if (msg) msg.textContent = "Inserisci un indirizzo email valido per entrare.";
-        return;
-      }
-
-      if (typeof sbClient !== "undefined" && sbClient && typeof isEmailAuthorized === "function") {
+    
+if (typeof sbClient !== "undefined" && sbClient && typeof isEmailAuthorized === "function") {
         try {
           const ok = await isEmailAuthorized(rawEm);
           if (!ok) {
@@ -4803,37 +4773,12 @@ function toggleSingleCardExpand(btn) {
       showToast("Accesso effettuato con email: " + rawEm);
     }
 
-    function submitAdminPasswordLogin() {
-      submitEmailLogin();
-    }
+    
 
-    function logoutEmailSession() {
-      const store = loadAuthStore();
-      store.currentEmail = "";
-      saveAuthStore(store);
-      closeSettingsModal();
-      applyRolePermissionsToUI();
-      showToast("Disconnesso: inserisci un'email per entrare.");
-    }
 
-    function openSettingsModal() {
-      applyRolePermissionsToUI();
-      const mb = document.getElementById("settingsModalBackdrop");
-      if (mb) mb.classList.add("open");
-    }
 
-    function closeSettingsModal() {
-      const mb = document.getElementById("settingsModalBackdrop");
-      if (mb) mb.classList.remove("open");
-    }
 
-    function applyColorTheme(themeKey) {
-      const themes = {
-        gold: { accent: "#c89b3c", accent2: "#5b8def", bg: "#0f1117", surface: "#171b26", surface2: "#1f2534" },
-        emerald: { accent: "#38b27c", accent2: "#c89b3c", bg: "#0d1411", surface: "#14201b", surface2: "#1c2c25" },
-        crimson: { accent: "#e05a5a", accent2: "#c89b3c", bg: "#140d10", surface: "#211419", surface2: "#2c1b22" },
-        sapphire: { accent: "#5b8def", accent2: "#c89b3c", bg: "#0d111a", surface: "#141b29", surface2: "#1c2538" }
-      };
+;
       const t = themes[themeKey] || themes.gold;
       const root = document.documentElement.style;
       root.setProperty("--accent", t.accent);
@@ -4950,7 +4895,198 @@ async function loadUserCloudPayload() {
     console.error("Errore caricamento cloud:", error);
     return null;
   }
-  return data ? data.payload : null;
+  return data ? data.p
+
+    // === ACCESSO CON EMAIL + ALLOWLIST SUPABASE (SENZA PASSWORD ADMIN) ===
+    const SB_PROJECT_URL = "https://wsambzniaryaqbkkvuvr.supabase.co";
+    const SB_ANON_PUBLIC_KEY = "sb_publishable_K-DsEfa9U9-GuSxNtDBWtw_SGCso5JI";
+    const AUTH_STORAGE_KEY = "arcano_scheda_auth_v1";
+    const THEME_STORAGE_KEY = "arcano_scheda_theme_v1";
+
+    function loadAuthStore() {
+      try {
+        const rawStore = localStorage.getItem(AUTH_STORAGE_KEY);
+        const parsed = rawStore ? JSON.parse(rawStore) : { currentEmail: "", users: {} };
+        if (!parsed.users || typeof parsed.users !== "object") parsed.users = {};
+        return parsed;
+      } catch (e) {
+        return { currentEmail: "", users: {} };
+      }
+    }
+
+    function saveAuthStore(store) {
+      try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+
+    function getActiveUser() {
+      const store = loadAuthStore();
+      const em = String(store.currentEmail || "").trim().toLowerCase();
+      if (!em || !em.includes("@")) return null;
+      const rec = store.users[em];
+      return {
+        email: em,
+        role: (rec && rec.role) || "Giocatore",
+        approved: true
+      };
+    }
+
+    function applyRolePermissionsToUI() {
+      const user = getActiveUser();
+      const gate = document.getElementById("emailAuthGate");
+      if (!user) {
+        if (gate) {
+          gate.classList.remove("hidden");
+          gate.style.display = "flex";
+        }
+        return;
+      }
+      if (gate) {
+        gate.classList.add("hidden");
+        gate.style.display = "none";
+      }
+
+      const emailLbl = document.getElementById("curUserEmailLabel");
+      const roleBdg = document.getElementById("curUserRoleBadge");
+      const adminPnl = document.getElementById("adminRolePanel");
+      if (emailLbl) emailLbl.textContent = user.email;
+      if (roleBdg) roleBdg.textContent = user.role;
+
+      const navDm = document.getElementById("nav-dm");
+      const navAdv = document.getElementById("nav-advanced");
+      if (navDm) navDm.style.display = "";
+      if (navAdv) navAdv.style.display = "";
+      if (adminPnl) adminPnl.style.display = "none";
+    }
+
+    async function verifyAllowedEmailDirect(email) {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      try {
+        const endpoint = `${SB_PROJECT_URL}/rest/v1/allowed_emails?select=email&email=ilike.${encodeURIComponent(cleanEmail)}&limit=1`;
+        const resp = await fetch(endpoint, {
+          method: "GET",
+          headers: {
+            "apikey": SB_ANON_PUBLIC_KEY,
+            "Authorization": `Bearer ${SB_ANON_PUBLIC_KEY}`,
+            "Accept": "application/json"
+          }
+        });
+        if (!resp.ok) {
+          const errText = await resp.text();
+          return { ok: false, msg: `Errore Supabase (${resp.status}): ${errText || "lettura allowed_emails negata"}` };
+        }
+        const rows = await resp.json();
+        const found = Array.isArray(rows) && rows.some(r => String(r.email || "").trim().toLowerCase() === cleanEmail);
+        if (!found) {
+          return { ok: false, msg: "Questa email non è presente nella lista autorizzata (allowed_emails)." };
+        }
+        return { ok: true, msg: "" };
+      } catch (err) {
+        return { ok: false, msg: `Errore di rete durante la verifica email: ${err && err.message ? err.message : err}` };
+      }
+    }
+
+    async function submitEmailLogin() {
+      const inp = document.getElementById("authEmailInput");
+      const msg = document.getElementById("authStatusMsg");
+      const rawEm = String(inp ? inp.value : "").trim().toLowerCase();
+
+      if (!rawEm || !rawEm.includes("@") || rawEm.indexOf(".", rawEm.indexOf("@")) === -1) {
+        if (msg) msg.textContent = "Inserisci un indirizzo email valido.";
+        return;
+      }
+
+      if (msg) msg.textContent = "Verifica email in corso...";
+      const res = await verifyAllowedEmailDirect(rawEm);
+      if (!res.ok) {
+        if (msg) msg.textContent = res.msg;
+        return;
+      }
+
+      const store = loadAuthStore();
+      store.currentEmail = rawEm;
+      store.users[rawEm] = { email: rawEm, role: "Giocatore", approved: true };
+      saveAuthStore(store);
+
+      if (msg) msg.textContent = "";
+      applyRolePermissionsToUI();
+      if (typeof renderItems === "function") renderItems();
+      if (typeof updateHeaderCount === "function") updateHeaderCount();
+      if (typeof showToast === "function") showToast("Accesso effettuato con email: " + rawEm);
+    }
+
+    function submitAdminPasswordLogin() {
+      return submitEmailLogin();
+    }
+
+    function logoutEmailSession() {
+      const store = loadAuthStore();
+      store.currentEmail = "";
+      saveAuthStore(store);
+      if (typeof closeSettingsModal === "function") closeSettingsModal();
+      applyRolePermissionsToUI();
+      if (typeof showToast === "function") showToast("Disconnesso.");
+    }
+
+    function openSettingsModal() {
+      applyRolePermissionsToUI();
+      const mb = document.getElementById("settingsModalBackdrop");
+      if (mb) mb.classList.add("open");
+    }
+
+    function closeSettingsModal() {
+      const mb = document.getElementById("settingsModalBackdrop");
+      if (mb) mb.classList.remove("open");
+    }
+
+    function applyColorTheme(themeKey) {
+      const themes = {
+        gold: { accent: "#c89b3c", accent2: "#5b8def", bg: "#0f1117", surface: "#171b26", surface2: "#1f2534" },
+        emerald: { accent: "#38b27c", accent2: "#c89b3c", bg: "#0d1411", surface: "#14201b", surface2: "#1c2c25" },
+        crimson: { accent: "#e05a5a", accent2: "#c89b3c", bg: "#140d10", surface: "#211419", surface2: "#2c1b22" },
+        sapphire: { accent: "#5b8def", accent2: "#c89b3c", bg: "#0d111a", surface: "#141b29", surface2: "#1c2538" }
+      };
+      const t = themes[themeKey] || themes.gold;
+      const root = document.documentElement.style;
+      root.setProperty("--accent", t.accent);
+      root.setProperty("--accent-2", t.accent2);
+      root.setProperty("--bg", t.bg);
+      root.setProperty("--surface", t.surface);
+      root.setProperty("--surface-2", t.surface2);
+      try { localStorage.setItem(THEME_STORAGE_KEY, themeKey); } catch (e) {}
+      if (typeof showToast === "function") showToast(`Tema colori applicato: ${themeKey}`);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (typeof switchView === "function") switchView("search");
+        const q = document.getElementById("qInput");
+        if (q) q.focus();
+      } else if (e.key === "Escape") {
+        closeSettingsModal();
+        if (typeof closeSpellModal === "function") closeSpellModal();
+      } else if (e.altKey) {
+        const viewMap = { "1": "search", "2": "character", "3": "glossary", "4": "dm", "5": "advanced" };
+        if (viewMap[e.key] && typeof switchView === "function") {
+          e.preventDefault();
+          switchView(viewMap[e.key]);
+        }
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        if (savedTheme) applyColorTheme(savedTheme);
+      } catch (e) {}
+      applyRolePermissionsToUI();
+      const loginBtn = document.getElementById("authEnterBtn");
+      const emailInp = document.getElementById("authEmailInput");
+      if (loginBtn) loginBtn.addEventListener("click", (ev) => { ev.preventDefault(); submitEmailLogin(); });
+      if (emailInp) emailInp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submitEmailLogin(); } });
+    });
+
+ayload : null;
 }
 
 </script>
