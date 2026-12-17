@@ -3553,7 +3553,7 @@ ${bgObj.description}`
       items.forEach(it => {
         const nm = (it.name || "").trim().toLowerCase();
         if (nm.length < 3) return;
-        const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");;
+        const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const rx = new RegExp(`(?:^|[^a-zàèéìòù0-9])${escaped}(?:$|[^a-zàèéìòù0-9])`, "i");
         if (rx.test(bodyLower)) autoMatched.push(it);
       });
@@ -4816,280 +4816,68 @@ if (typeof sbClient !== "undefined" && sbClient && typeof isEmailAuthorized === 
       applyRolePermissionsToUI();
     });
 
+    
     // === MODULO SUPABASE AUTH + ALLOWLIST + SALVATAGGIO USER_APP_DATA ===
-const SUPABASE_URL = "https://wsambzniaryaqbkkvuvr.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_K-DsEfa9U9-GuSxNtDBWtw_SGCso5JI";
+    const SUPABASE_URL = "https://wsambzniaryaqbkkvuvr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_K-DsEfa9U9-GuSxNtDBWtw_SGCso5JI";
 
-const sbClient = (window.supabase && SUPABASE_URL.startsWith("https://"))
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+    const sbClient = (window.supabase && SUPABASE_URL.startsWith("https://"))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
-async function isEmailAuthorized(email) {
-  if (!sbClient || !email) return false;
-  const { data, error } = await sbClient
-    .from("allowed_emails")
-    .select("email")
-    .ilike("email", email.trim())
-    .maybeSingle();
-  if (error) {
-    console.error("Errore verifica allowlist:", error);
-    return false;
-  }
-  return Boolean(data && data.email);
-}
-
-async function loginOrRegisterAllowedUser(email, password, isRegister = false) {
-  if (!sbClient) {
-    alert("Configura prima SUPABASE_URL e SUPABASE_ANON_KEY.");
-    return null;
-  }
-  const cleanEmail = email.trim().toLowerCase();
-  const authRes = isRegister
-    ? await sbClient.auth.signUp({ email: cleanEmail, password })
-    : await sbClient.auth.signInWithPassword({ email: cleanEmail, password });
-
-  if (authRes.error) {
-    throw new Error(authRes.error.message);
-  }
-
-  const allowed = await isEmailAuthorized(cleanEmail);
-  if (!allowed) {
-    await sbClient.auth.signOut();
-    throw new Error("Questa email non è autorizzata ad accedere all'app.");
-  }
-
-  return authRes.data.user;
-}
-
-async function saveUserCloudPayload(payloadObj) {
-  if (!sbClient) return;
-  const { data: { user } } = await sbClient.auth.getUser();
-  if (!user) return;
-
-  const { error } = await sbClient
-    .from("user_app_data")
-    .upsert({
-      user_id: user.id,
-      email: user.email,
-      payload: payloadObj,
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
-
-  if (error) {
-    console.error("Errore salvataggio cloud:", error);
-  }
-}
-
-async function loadUserCloudPayload() {
-  if (!sbClient) return null;
-  const { data: { user } } = await sbClient.auth.getUser();
-  if (!user) return null;
-
-  const { data, error } = await sbClient
-    .from("user_app_data")
-    .select("payload")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Errore caricamento cloud:", error);
-    return null;
-  }
-  return data ? data.p
-
-    // === ACCESSO CON EMAIL + ALLOWLIST SUPABASE (SENZA PASSWORD ADMIN) ===
-    const SB_PROJECT_URL = "https://wsambzniaryaqbkkvuvr.supabase.co";
-    const SB_ANON_PUBLIC_KEY = "sb_publishable_K-DsEfa9U9-GuSxNtDBWtw_SGCso5JI";
-    const AUTH_STORAGE_KEY = "arcano_scheda_auth_v1";
-    const THEME_STORAGE_KEY = "arcano_scheda_theme_v1";
-
-    function loadAuthStore() {
-      try {
-        const rawStore = localStorage.getItem(AUTH_STORAGE_KEY);
-        const parsed = rawStore ? JSON.parse(rawStore) : { currentEmail: "", users: {} };
-        if (!parsed.users || typeof parsed.users !== "object") parsed.users = {};
-        return parsed;
-      } catch (e) {
-        return { currentEmail: "", users: {} };
-      }
-    }
-
-    function saveAuthStore(store) {
-      try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
-    }
-
-    function getActiveUser() {
-      const store = loadAuthStore();
-      const em = String(store.currentEmail || "").trim().toLowerCase();
-      if (!em || !em.includes("@")) return null;
-      const rec = store.users[em];
-      return {
-        email: em,
-        role: (rec && rec.role) || "Giocatore",
-        approved: true
-      };
-    }
-
-    function applyRolePermissionsToUI() {
-      const user = getActiveUser();
-      const gate = document.getElementById("emailAuthGate");
-      if (!user) {
-        if (gate) {
-          gate.classList.remove("hidden");
-          gate.style.display = "flex";
-        }
-        return;
-      }
-      if (gate) {
-        gate.classList.add("hidden");
-        gate.style.display = "none";
-      }
-
-      const emailLbl = document.getElementById("curUserEmailLabel");
-      const roleBdg = document.getElementById("curUserRoleBadge");
-      const adminPnl = document.getElementById("adminRolePanel");
-      if (emailLbl) emailLbl.textContent = user.email;
-      if (roleBdg) roleBdg.textContent = user.role;
-
-      const navDm = document.getElementById("nav-dm");
-      const navAdv = document.getElementById("nav-advanced");
-      if (navDm) navDm.style.display = "";
-      if (navAdv) navAdv.style.display = "";
-      if (adminPnl) adminPnl.style.display = "none";
-    }
-
-    async function verifyAllowedEmailDirect(email) {
+    async function isEmailAuthorized(email) {
+      if (!sbClient) return false;
       const cleanEmail = String(email || "").trim().toLowerCase();
-      try {
-        const endpoint = `${SB_PROJECT_URL}/rest/v1/allowed_emails?select=email&email=ilike.${encodeURIComponent(cleanEmail)}&limit=1`;
-        const resp = await fetch(endpoint, {
-          method: "GET",
-          headers: {
-            "apikey": SB_ANON_PUBLIC_KEY,
-            "Authorization": `Bearer ${SB_ANON_PUBLIC_KEY}`,
-            "Accept": "application/json"
-          }
-        });
-        if (!resp.ok) {
-          const errText = await resp.text();
-          return { ok: false, msg: `Errore Supabase (${resp.status}): ${errText || "lettura allowed_emails negata"}` };
-        }
-        const rows = await resp.json();
-        const found = Array.isArray(rows) && rows.some(r => String(r.email || "").trim().toLowerCase() === cleanEmail);
-        if (!found) {
-          return { ok: false, msg: "Questa email non è presente nella lista autorizzata (allowed_emails)." };
-        }
-        return { ok: true, msg: "" };
-      } catch (err) {
-        return { ok: false, msg: `Errore di rete durante la verifica email: ${err && err.message ? err.message : err}` };
+      const { data, error } = await sbClient
+        .from("allowed_emails")
+        .select("email")
+        .ilike("email", cleanEmail)
+        .limit(1);
+      if (error) {
+        console.error("Errore verifica allowlist:", error);
+        return false;
+      }
+      return Array.isArray(data) && data.some(r => String(r.email || "").trim().toLowerCase() === cleanEmail);
+    }
+
+    async function saveUserCloudPayload(payloadObj) {
+      if (!sbClient) return;
+      const { data: { user } } = await sbClient.auth.getUser();
+      if (!user) return;
+
+      const { error } = await sbClient
+        .from("user_app_data")
+        .upsert({
+          user_id: user.id,
+          email: user.email,
+          payload: payloadObj,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+
+      if (error) {
+        console.error("Errore salvataggio cloud:", error);
       }
     }
 
-    async function submitEmailLogin() {
-      const inp = document.getElementById("authEmailInput");
-      const msg = document.getElementById("authStatusMsg");
-      const rawEm = String(inp ? inp.value : "").trim().toLowerCase();
+    async function loadUserCloudPayload() {
+      if (!sbClient) return null;
+      const { data: { user } } = await sbClient.auth.getUser();
+      if (!user) return null;
 
-      if (!rawEm || !rawEm.includes("@") || rawEm.indexOf(".", rawEm.indexOf("@")) === -1) {
-        if (msg) msg.textContent = "Inserisci un indirizzo email valido.";
-        return;
+      const { data, error } = await sbClient
+        .from("user_app_data")
+        .select("payload")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Errore caricamento cloud:", error);
+        return null;
       }
-
-      if (msg) msg.textContent = "Verifica email in corso...";
-      const res = await verifyAllowedEmailDirect(rawEm);
-      if (!res.ok) {
-        if (msg) msg.textContent = res.msg;
-        return;
-      }
-
-      const store = loadAuthStore();
-      store.currentEmail = rawEm;
-      store.users[rawEm] = { email: rawEm, role: "Giocatore", approved: true };
-      saveAuthStore(store);
-
-      if (msg) msg.textContent = "";
-      applyRolePermissionsToUI();
-      if (typeof renderItems === "function") renderItems();
-      if (typeof updateHeaderCount === "function") updateHeaderCount();
-      if (typeof showToast === "function") showToast("Accesso effettuato con email: " + rawEm);
+      return data ? data.payload : null;
     }
+  </script>
 
-    function submitAdminPasswordLogin() {
-      return submitEmailLogin();
-    }
-
-    function logoutEmailSession() {
-      const store = loadAuthStore();
-      store.currentEmail = "";
-      saveAuthStore(store);
-      if (typeof closeSettingsModal === "function") closeSettingsModal();
-      applyRolePermissionsToUI();
-      if (typeof showToast === "function") showToast("Disconnesso.");
-    }
-
-    function openSettingsModal() {
-      applyRolePermissionsToUI();
-      const mb = document.getElementById("settingsModalBackdrop");
-      if (mb) mb.classList.add("open");
-    }
-
-    function closeSettingsModal() {
-      const mb = document.getElementById("settingsModalBackdrop");
-      if (mb) mb.classList.remove("open");
-    }
-
-    function applyColorTheme(themeKey) {
-      const themes = {
-        gold: { accent: "#c89b3c", accent2: "#5b8def", bg: "#0f1117", surface: "#171b26", surface2: "#1f2534" },
-        emerald: { accent: "#38b27c", accent2: "#c89b3c", bg: "#0d1411", surface: "#14201b", surface2: "#1c2c25" },
-        crimson: { accent: "#e05a5a", accent2: "#c89b3c", bg: "#140d10", surface: "#211419", surface2: "#2c1b22" },
-        sapphire: { accent: "#5b8def", accent2: "#c89b3c", bg: "#0d111a", surface: "#141b29", surface2: "#1c2538" }
-      };
-      const t = themes[themeKey] || themes.gold;
-      const root = document.documentElement.style;
-      root.setProperty("--accent", t.accent);
-      root.setProperty("--accent-2", t.accent2);
-      root.setProperty("--bg", t.bg);
-      root.setProperty("--surface", t.surface);
-      root.setProperty("--surface-2", t.surface2);
-      try { localStorage.setItem(THEME_STORAGE_KEY, themeKey); } catch (e) {}
-      if (typeof showToast === "function") showToast(`Tema colori applicato: ${themeKey}`);
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (typeof switchView === "function") switchView("search");
-        const q = document.getElementById("qInput");
-        if (q) q.focus();
-      } else if (e.key === "Escape") {
-        closeSettingsModal();
-        if (typeof closeSpellModal === "function") closeSpellModal();
-      } else if (e.altKey) {
-        const viewMap = { "1": "search", "2": "character", "3": "glossary", "4": "dm", "5": "advanced" };
-        if (viewMap[e.key] && typeof switchView === "function") {
-          e.preventDefault();
-          switchView(viewMap[e.key]);
-        }
-      }
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-      try {
-        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme) applyColorTheme(savedTheme);
-      } catch (e) {}
-      applyRolePermissionsToUI();
-      const loginBtn = document.getElementById("authEnterBtn");
-      const emailInp = document.getElementById("authEmailInput");
-      if (loginBtn) loginBtn.addEventListener("click", (ev) => { ev.preventDefault(); submitEmailLogin(); });
-      if (emailInp) emailInp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submitEmailLogin(); } });
-    });
-
-ayload : null;
-}
-
-</script>
 
   <!-- PANNELLO ONLINE & CONTROLLO ACCESSI / TAVOLO -->
   <div class="settings-modal-backdrop" id="onlineSyncModalBackdrop" onclick="if(event.target===this) closeOnlineSyncModal()">
